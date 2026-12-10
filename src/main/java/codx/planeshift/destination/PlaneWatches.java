@@ -23,7 +23,6 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
@@ -167,8 +166,6 @@ public final class PlaneWatches {
 		Vec3 arrival = transform.position(player.getEyePosition(), plane.anchor());
 		WatchNet.Settings settings = new WatchNet.Settings(
 				destination.isFlat(),
-				destination.isDebug(),
-				BiomeManager.obfuscateSeed(destination.getSeed()),
 				destination.getSeaLevel());
 
 		return new WatchNet.Opened(handle, destination.dimension(), destination.dimensionTypeRegistration(),

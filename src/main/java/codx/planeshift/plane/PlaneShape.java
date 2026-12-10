@@ -9,7 +9,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.util.Mth;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.phys.Vec3;
 
@@ -134,9 +133,9 @@ public sealed interface PlaneShape {
 			// The nearest point of the rectangle: on the surface along the normal, and
 			// clamped to the edges along the other two.
 			return point.distanceTo(new Vec3(
-					normal == Direction.Axis.X ? surface(facing) : Mth.clamp(point.x, min.x, max.x),
-					normal == Direction.Axis.Y ? surface(facing) : Mth.clamp(point.y, min.y, max.y),
-					normal == Direction.Axis.Z ? surface(facing) : Mth.clamp(point.z, min.z, max.z)));
+					normal == Direction.Axis.X ? surface(facing) : Math.clamp(point.x, min.x, max.x),
+					normal == Direction.Axis.Y ? surface(facing) : Math.clamp(point.y, min.y, max.y),
+					normal == Direction.Axis.Z ? surface(facing) : Math.clamp(point.z, min.z, max.z)));
 		}
 
 		@Override

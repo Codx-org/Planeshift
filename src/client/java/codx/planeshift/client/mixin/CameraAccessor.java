@@ -1,12 +1,11 @@
 package codx.planeshift.client.mixin;
 
-import org.joml.Matrix4f;
-import org.joml.Matrix4fc;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
 import net.minecraft.client.Camera;
+import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -29,10 +28,7 @@ public interface CameraAccessor {
 	void planeshift$setupPerspective(float near, float far, float fov, float width, float height);
 
 	@Invoker("prepareCullFrustum")
-	void planeshift$prepareCullFrustum(Matrix4fc viewRotation, Matrix4f projection, Vec3 position);
-
-	@Invoker("createProjectionMatrixForCulling")
-	Matrix4f planeshift$createProjectionMatrixForCulling();
+	void planeshift$prepareCullFrustum();
 
 	@Accessor("fov")
 	void planeshift$setFov(float fov);
@@ -45,4 +41,10 @@ public interface CameraAccessor {
 
 	@Accessor("initialized")
 	void planeshift$setInitialized(boolean initialized);
+
+	@Accessor("fogType")
+	void planeshift$setFogType(FogType fogType);
+
+	@Invoker("calculateFogType")
+	FogType planeshift$calculateFogType();
 }

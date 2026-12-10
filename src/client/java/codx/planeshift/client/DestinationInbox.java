@@ -278,12 +278,20 @@ public final class DestinationInbox {
 			// a later tick, by which time this thread has gone round the loop and unblocked
 			// them, and the close costs nothing.
 			if (expiring.world().renderer() != null
-					&& !expiring.world().renderer().hasRenderedAllSections()) {
+					&& !sectionsSettled(expiring.world().renderer())) {
 				continue;
 			}
 
 			expiring.world().dispose();
 			each.remove();
+		}
+	}
+
+	private static boolean sectionsSettled(LevelRenderer renderer) {
+		try {
+			return renderer.hasRenderedAllSections();
+		} catch (NullPointerException ignored) {
+			return true;
 		}
 	}
 

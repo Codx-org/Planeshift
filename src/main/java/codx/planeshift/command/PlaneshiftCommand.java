@@ -10,7 +10,6 @@ import java.util.UUID;
 
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import org.jspecify.annotations.Nullable;
@@ -25,10 +24,12 @@ import codx.planeshift.registry.IdentifiedPlane;
 import codx.planeshift.registry.Planes;
 
 import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.DimensionArgument;
 import net.minecraft.commands.arguments.HexColorArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -82,25 +83,25 @@ public final class PlaneshiftCommand {
 				.executes(PlaneshiftCommand::why));
 
 		dispatcher.register(Commands.literal("planeshift")
-				.requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
+				.requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
 				.then(Commands.literal("corner")
 						.executes(ctx -> corner(ctx, false)))
 				.then(Commands.literal("infinite")
 						.executes(ctx -> infinite(ctx, OptionalInt.empty(), false))
-						.then(Commands.argument("coordinate", IntegerArgumentType.integer())
+						.then(Commands.argument("coordinate", IntegerArgument.integer())
 								.executes(ctx -> infinite(ctx,
-										OptionalInt.of(IntegerArgumentType.getInteger(ctx, "coordinate")), false))))
+										OptionalInt.of(IntegerArgument.getInteger(ctx, "coordinate")), false))))
 				.then(Commands.literal("portal")
 						.then(Commands.literal("corner")
 								.executes(ctx -> corner(ctx, true)))
 						.then(Commands.literal("link")
-								.then(Commands.argument("width", IntegerArgumentType.integer(1, 16))
-										.then(Commands.argument("height", IntegerArgumentType.integer(1, 16))
+								.then(Commands.argument("width", IntegerArgument.integer(1, 16))
+										.then(Commands.argument("height", IntegerArgument.integer(1, 16))
 												.executes(PlaneshiftCommand::link))))
 						.then(Commands.literal("dimension")
-								.then(Commands.argument("y", IntegerArgumentType.integer())
+								.then(Commands.argument("y", IntegerArgument.integer())
 										.then(Commands.argument("dimension", DimensionArgument.dimension())
-												.then(Commands.argument("other_y", IntegerArgumentType.integer())
+												.then(Commands.argument("other_y", IntegerArgument.integer())
 														.executes(PlaneshiftCommand::dimension))))))
 				.then(Commands.literal("debug")
 						.then(Commands.literal("stack")
@@ -108,7 +109,7 @@ public final class PlaneshiftCommand {
 						.then(Commands.literal("trace")
 								.executes(PlaneshiftCommand::trace)))
 				.then(Commands.literal("clearance")
-						.then(Commands.argument("blocks", IntegerArgumentType.integer(0, 16))
+						.then(Commands.argument("blocks", IntegerArgument.integer(0, 16))
 								.executes(PlaneshiftCommand::setClearance)))
 				.then(Commands.literal("target")
 						.then(Commands.argument("dimension", DimensionArgument.dimension())
@@ -211,8 +212,8 @@ public final class PlaneshiftCommand {
 		ServerPlayer player = source.getPlayerOrException();
 		ServerLevel here = source.getLevel();
 		ServerLevel there = DimensionArgument.getDimension(ctx, "dimension");
-		int hereY = IntegerArgumentType.getInteger(ctx, "y");
-		int thereY = IntegerArgumentType.getInteger(ctx, "other_y");
+		int hereY = IntegerArgument.getInteger(ctx, "y");
+		int thereY = IntegerArgument.getInteger(ctx, "other_y");
 
 		// The near plane faces the side the player is standing on: a floor is met from
 		// above, a ceiling from below. The far one is met from the other side, coming
@@ -247,8 +248,8 @@ public final class PlaneshiftCommand {
 			return 0;
 		}
 
-		int width = IntegerArgumentType.getInteger(ctx, "width");
-		int height = IntegerArgumentType.getInteger(ctx, "height");
+		int width = IntegerArgument.getInteger(ctx, "width");
+		int height = IntegerArgument.getInteger(ctx, "height");
 		Direction facing = hit.getDirection();
 		PlaneShape.Rectangle shape = faceRectangle(hit.getBlockPos(), facing, width, height);
 		ServerLevel here = source.getLevel();
@@ -532,7 +533,7 @@ public final class PlaneshiftCommand {
 
 	private static int setClearance(CommandContext<CommandSourceStack> ctx) throws CommandSyntaxException {
 		ServerPlayer player = ctx.getSource().getPlayerOrException();
-		int blocks = IntegerArgumentType.getInteger(ctx, "blocks");
+		int blocks = IntegerArgument.getInteger(ctx, "blocks");
 		CLEARANCE.put(player.getUUID(), blocks);
 		ctx.getSource().sendSuccess(() -> Component.literal(blocks == 0
 				? "New portals will not clear any blocks."

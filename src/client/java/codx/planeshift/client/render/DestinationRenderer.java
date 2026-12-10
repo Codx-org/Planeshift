@@ -12,6 +12,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import codx.planeshift.Planeshift;
 import codx.planeshift.client.DestinationWorld;
+import codx.planeshift.client.SodiumBinding;
 import codx.planeshift.client.interact.FarOutline;
 import org.jspecify.annotations.Nullable;
 
@@ -26,6 +27,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ProjectionMatrixBuffer;
+import net.minecraft.client.renderer.fog.FogData;
 import net.minecraft.client.renderer.fog.FogRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
@@ -201,9 +203,9 @@ public final class DestinationRenderer {
 		placed.planeshift$setupPerspective(Camera.PROJECTION_Z_NEAR, main.depthFar,
 				mainCamera.getFov(), width, height);
 		// Without a prepared frustum every section is culled and the image comes out empty.
-		placed.planeshift$prepareCullFrustum(camera.getViewRotationMatrix(new Matrix4f()),
-				placed.planeshift$createProjectionMatrixForCulling(), eye);
+		placed.planeshift$prepareCullFrustum();
 		placed.planeshift$setInitialized(true);
+		placed.planeshift$setFogType(placed.planeshift$calculateFogType());
 
 		LevelRenderState state = world.state();
 
@@ -235,9 +237,17 @@ public final class DestinationRenderer {
 		// the nether. The graph then reaches nothing and every section is culled, leaving
 		// the far side's fog over an empty world.
 		destination.smartCull = false;
-		destination.fogType = camera.getFluidInCamera();
-		destination.fogData = world.fog().setupFog(camera, client.options.getEffectiveRenderDistance(),
-				delta, renderer.bossOverlayWorldDarkening(partial), world.level());
+		destination.fogType = camera.getFogType();
+		boolean bossFog = client.gui.hud.getBossOverlay().shouldCreateWorldFog();
+		try {
+			destination.fogData = world.fog().setupFog(camera, client.options.getEffectiveRenderDistance(),
+					delta, renderer.bossOverlayWorldDarkening(partial), world.level(), bossFog);
+		} catch (IllegalStateException e) {
+			if (main.fogData == null) {
+				throw e;
+			}
+			destination.fogData = copyFog(main.fogData);
+		}
 
 		if (hasNoFogOfItsOwn(destination.fogData.color)) {
 			// The far world has no fog of its own to offer here. That happens when the
@@ -256,7 +266,7 @@ public final class DestinationRenderer {
 			}
 		}
 
-		world.extractor().extract(delta, camera, partial);
+		SodiumBinding.as(world.renderer(), () -> world.extractor().extract(delta, camera, partial));
 		// Again: the extract reads the flag from the level the player is standing in.
 		destination.smartCull = false;
 		// After the extract, which fills this list, and before the draw that reads it:
@@ -304,13 +314,10 @@ public final class DestinationRenderer {
 					camera, world.level(), partial);
 			DestinationLight.override = DestinationLight.texture();
 			fog.updateBuffer(destination.fogData);
-			// The last two as GameRenderer works them out for its own call, rather than
-			// the pair of trues this started as. The first is whether to draw the sky,
-			// which a boss fight's fog replaces. The second says the frame is headed for
-			// a post-effect chain — this image is not, it is sampled through an opening.
-			boolean bossFog = client.gui.hud.getBossOverlay().shouldCreateWorldFog();
-			world.renderer().render(world.pool(), false, destination, fog.getBuffer(FogRenderer.FogMode.WORLD),
-					destination.fogData.color, !bossFog, false);
+			world.renderer().render(world.pool(), false, destination, fog.getBuffer(FogRenderer.FogMode.WORLD), false);
+		} catch (RuntimeException e) {
+			Planeshift.LOGGER.error("Far-side level render failed", e);
+			throw e;
 		} finally {
 			DestinationLight.override = null;
 			((GameRendererAccessor) renderer).planeshift$setMainRenderTarget(mainTarget);
@@ -326,6 +333,19 @@ public final class DestinationRenderer {
 		world.renderer().endFrame();
 
 		return out;
+	}
+
+	private static FogData copyFog(FogData source) {
+		FogData copy = new FogData();
+		copy.environmentalStart = source.environmentalStart;
+		copy.renderDistanceStart = source.renderDistanceStart;
+		copy.environmentalEnd = source.environmentalEnd;
+		copy.renderDistanceEnd = source.renderDistanceEnd;
+		copy.skyEnd = source.skyEnd;
+		copy.cloudEnd = source.cloudEnd;
+		copy.shouldCreateBossFog = source.shouldCreateBossFog;
+		copy.color = new Vector4f(source.color);
+		return copy;
 	}
 
 	/**

@@ -220,7 +220,7 @@ public final class PlaneshiftConfig {
 	public static float planeDetail(double distance) {
 		double range = Math.max(1.0, planeVisibleDistance(
 				Minecraft.getInstance().options.getEffectiveRenderDistance()));
-		double along = Mth.clamp(distance / range, 0.0, 1.0);
+		double along = Math.clamp(distance / range, 0.0, 1.0);
 		return codx.planeshift.client.render.DestinationTarget.step(
 				(float) Mth.lerp(along, 1.0, planeDetailAtRange));
 	}
@@ -236,7 +236,7 @@ public final class PlaneshiftConfig {
 		try {
 			if (root.has(PLANES_KEY)) {
 				int asked = root.get(PLANES_KEY).getAsInt();
-				planesSeenThrough = asked == ALL_PLANES ? ALL_PLANES : Mth.clamp(asked, 1, MAX_PLANES);
+				planesSeenThrough = asked == ALL_PLANES ? ALL_PLANES : Math.clamp(asked, 1, MAX_PLANES);
 			}
 
 			// The older on-or-off setting, kept working: it said the same thing with less
@@ -258,7 +258,7 @@ public final class PlaneshiftConfig {
 			}
 
 			if (root.has(DETAIL_KEY)) {
-				planeDetailAtRange = Mth.clamp(root.get(DETAIL_KEY).getAsDouble(), 0.25, 1.0);
+				planeDetailAtRange = Math.clamp(root.get(DETAIL_KEY).getAsDouble(), 0.25, 1.0);
 			}
 
 			if (root.has(OUTLINES_KEY)) {

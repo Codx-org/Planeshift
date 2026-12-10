@@ -93,11 +93,9 @@ public final class WatchNet {
 	}
 
 	/** The destination's level flags, split out because composite tops out at eight. */
-	public record Settings(boolean flat, boolean debug, long seedHash, int seaLevel) {
+	public record Settings(boolean flat, int seaLevel) {
 		public static final StreamCodec<ByteBuf, Settings> STREAM_CODEC = StreamCodec.composite(
 				ByteBufCodecs.BOOL, Settings::flat,
-				ByteBufCodecs.BOOL, Settings::debug,
-				ByteBufCodecs.LONG, Settings::seedHash,
 				ByteBufCodecs.VAR_INT, Settings::seaLevel,
 				Settings::new);
 	}

@@ -194,26 +194,26 @@ public final class PlaneFluids {
 
 		FluidState feeding = target.getBlockState(there).getFluidState();
 
-		if (feeding.isEmpty() || !feeding.getType().isSame(type)) {
+		if (feeding.isEmpty() || feeding.getType() != type) {
 			return NOTHING;
 		}
 
 		if (direction == Direction.UP) {
 			// Coming down through the plane onto this block: a falling column arrives whole,
 			// however deep it was above.
-			return type.getFlowing(8, true);
+			return type.getFlowing(8);
 		}
 
 		int arriving = feeding.getAmount() - dropOff;
 		// A fluid one step from running out gives nothing to the block past the plane, the
 		// same as it would give nothing to the block past it in its own level.
-		return arriving > 0 ? type.getFlowing(arriving, false) : NOTHING;
+		return arriving > 0 ? type.getFlowing(arriving) : NOTHING;
 	}
 
 	/**
 	 * No fluid at all.
 	 *
-	 * <p>Not {@code getFlowing(0, false)}: a flowing fluid's depth runs from one to eight,
+	 * <p>Not {@code getFlowing(0)}: a flowing fluid's depth runs from one to eight,
 	 * and asking for a zero-deep one throws rather than giving you nothing.
 	 */
 	private static final FluidState NOTHING = net.minecraft.world.level.material.Fluids.EMPTY
@@ -233,7 +233,7 @@ public final class PlaneFluids {
 		// A falling block of the same depth wins, because falling fluid goes on falling
 		// rather than settling into a slope.
 		return difference > 0 || (difference == 0 && candidate.isSource() == current.isSource()
-				&& !current.getValue(FlowingFluid.FALLING) && candidate.getValue(FlowingFluid.FALLING));
+				&& !current.isFalling() && candidate.isFalling());
 	}
 
 	/**

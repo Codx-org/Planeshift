@@ -34,7 +34,7 @@ public abstract class GameRendererMixin {
 			"Lnet/minecraft/client/renderer/LevelRenderer;render("
 			+ "Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;Z"
 			+ "Lnet/minecraft/client/renderer/state/level/CameraRenderState;"
-			+ "Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;Lorg/joml/Vector4f;ZZ)V";
+			+ "Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;Z)V";
 
 	@Inject(method = "renderLevel", at = @At(value = "INVOKE", target = LEVEL_RENDER))
 	private void planeshift$drawDestination(CallbackInfo info, @Local Matrix4f projection) {

@@ -6,6 +6,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -15,7 +16,6 @@ import com.mojang.renderpearl.api.commands.RenderPass;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import com.mojang.renderpearl.api.textures.FilterMode;
 import com.mojang.renderpearl.api.textures.GpuSampler;
 
@@ -24,6 +24,7 @@ import codx.planeshift.plane.Plane;
 
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.BindGroupLayouts;
+import net.minecraft.client.renderer.RenderPassLayouts;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
@@ -104,8 +105,9 @@ final class PlaneComposite {
 		GpuSampler sampler = RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
 
 		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-				() -> "planeshift plane composite", main.getColorTextureView(), Optional.empty())) {
-			pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline()));
+				() -> "planeshift plane composite", RenderPassLayouts.COLOR_ONLY,
+				main.getColorTextureView(), Optional.empty())) {
+			pass.setPipeline(RenderSystem.getCompiledPipeline(pipeline(), pass.activeSubpass()));
 			pass.setUniform("DynamicTransforms", transforms);
 			pass.setUniform("Sampler0", image.getColorTextureView(), sampler);
 			pass.setUniform("Sampler1", copied.getDepthTextureView(), sampler);
@@ -137,7 +139,7 @@ final class PlaneComposite {
 					.withLocation(Identifier.fromNamespaceAndPath(
 							Planeshift.MOD_ID, "pipeline/plane_composite"))
 					// Vanilla's own full-screen vertex shader; nothing of ours to add.
-					.withVertexShader("core/screenquad")
+					.withVertexShader("core/screentriangle")
 					.withFragmentShader(Identifier.fromNamespaceAndPath(
 							Planeshift.MOD_ID, "core/plane_composite"))
 					.withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
@@ -146,7 +148,7 @@ final class PlaneComposite {
 					// drew there, by however much of the far side is meant to be showing.
 					// At full strength that is the same as replacing it.
 					.withColorTargetState(new ColorTargetState(Optional.of(BlendFunction.TRANSLUCENT),
-							GpuFormat.RGBA8_UNORM, ColorTargetState.WRITE_COLOR))
+							ColorTargetState.WRITE_COLOR))
 					.withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
 					.withCull(false)
 					.build();

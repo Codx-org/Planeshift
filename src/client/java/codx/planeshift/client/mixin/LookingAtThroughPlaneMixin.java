@@ -1,22 +1,21 @@
 package codx.planeshift.client.mixin;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
-
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
-import org.spongepowered.asm.mixin.Final;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import codx.planeshift.client.interact.FarHit;
 import codx.planeshift.client.interact.PlaneTargeting;
 
 import net.minecraft.client.gui.components.debug.DebugEntryLookingAt;
+import net.minecraft.client.gui.components.debug.DebugGroups;
+import net.minecraft.client.gui.components.debug.DebugScreenDisplayer;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.HitResult;
 
 /**
@@ -33,13 +32,6 @@ import net.minecraft.world.phys.HitResult;
  */
 @Mixin(DebugEntryLookingAt.class)
 public abstract class LookingAtThroughPlaneMixin {
-	@Shadow
-	@Final
-	private static Identifier BLOCK_GROUP;
-
-	@Shadow
-	public abstract Identifier group();
-
 	@ModifyExpressionValue(method = "display",
 			at = @At(value = "INVOKE",
 					target = "Lnet/minecraft/client/gui/components/debug/DebugEntryLookingAt;"
@@ -63,22 +55,21 @@ public abstract class LookingAtThroughPlaneMixin {
 	 * <p>Once only, on the block group, rather than on every group that happens to be
 	 * reading the far side — the dimension is the same for all of them.
 	 */
-	@ModifyArg(method = "display",
+	@Inject(method = "display",
 			at = @At(value = "INVOKE",
-					target = "Lnet/minecraft/client/gui/components/debug/DebugScreenDisplayer;"
-							+ "addToGroup(Lnet/minecraft/resources/Identifier;Ljava/util/Collection;)V"),
-			index = 1)
-	private Collection<String> planeshift$sayWhichDimension(Collection<String> lines) {
+					target = "Lnet/minecraft/client/gui/components/debug/DebugEntryLookingAt;"
+							+ "extractInfo(Lnet/minecraft/client/gui/components/debug/DebugScreenDisplayer;"
+							+ "Ljava/util/List;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;)V",
+					shift = At.Shift.AFTER))
+	private void planeshift$sayWhichDimension(DebugScreenDisplayer displayer, @Nullable Level level,
+			@Nullable LevelChunk clientChunk, @Nullable LevelChunk serverChunk, CallbackInfo info) {
 		FarHit far = PlaneTargeting.current();
 
-		if (far == null || lines.isEmpty() || !group().equals(BLOCK_GROUP)) {
-			return lines;
+		if (far == null || !((Object) this instanceof DebugEntryLookingAt.BlockStateInfo)) {
+			return;
 		}
 
-		List<String> said = new ArrayList<>(lines.size() + 1);
-		said.add(lines.iterator().next());
-		said.add("through plane #" + far.planeId() + " in " + far.world().dimension().identifier());
-		lines.stream().skip(1).forEach(said::add);
-		return said;
+		String where = "#" + far.planeId() + " in " + far.world().dimension().identifier();
+		displayer.addFactToGroup(DebugGroups.LOOKING_AT_BLOCK, "Through plane", fact -> fact.value(where));
 	}
 }

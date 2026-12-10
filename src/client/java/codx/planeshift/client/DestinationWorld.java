@@ -143,12 +143,11 @@ public final class DestinationWorld {
 		data.setGameTime(here.getGameTime());
 
 		ClientLevel level = new ClientLevel(client.getConnection(), data, opened.dimension(),
-				opened.dimensionType(), opened.radius(), opened.radius(), extractor, settings.debug(),
-				settings.seedHash(), settings.seaLevel());
+				opened.dimensionType(), opened.radius(), opened.radius(), extractor, settings.seaLevel());
 
 		// Before any column arrives: setLevel builds the section tracker that chunk and
 		// light updates mark dirty.
-		extractor.setLevel(level);
+		SodiumBinding.as(renderer, () -> extractor.setLevel(level));
 		DestinationWorld world = new DestinationWorld(opened.handle(), opened.dimension(), level,
 				renderer, extractor, state);
 		world.recentre(opened.centerX(), opened.centerZ());
@@ -246,6 +245,7 @@ public final class DestinationWorld {
 		}
 
 		level.setSectionRangeDirty(x - 1, level.getMinSectionY(), z - 1, x + 1, level.getMaxSectionY(), z + 1);
+		SodiumBinding.lightArrived(level, x, z);
 		applied++;
 
 		if (applied == 1 || applied % 96 == 0) {
